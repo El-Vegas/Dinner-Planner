@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Dinner Planner 🍽️</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --main: #5e2b4a;
+    --main-light: #8e3b5f;
+    --main-pale: #f5dde6;
+    --bg: #fbf4f0;
+    --night: #2b1d3a;
+    --sand: #fdf1dc;
+    --ink: #2f1e26;
+    --muted: #76656b;
+    --mist: #f8f6f5;
+    --white: #ffffff;
+    --shadow: 0 2px 12px rgba(94,43,74,0.12);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 0 0 100px 0;
+    overflow-x: hidden;
+  }
+  .header {
+    background: linear-gradient(135deg, var(--night) 0%, var(--main) 60%, var(--main-light) 100%);
+    color: white; padding: 28px 20px 24px; text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .header::before {
+    content: '🍷'; position: absolute; font-size: 120px;
+    opacity: 0.1; top: -20px; right: -10px;
+  }
+  .header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 26px; letter-spacing: -0.5px; margin-bottom: 6px;
+  }
+  .header p { font-size: 14px; opacity: 0.85; line-height: 1.4; }
+  body.signed-in .header { padding-top: 62px; }
+  .info-bar {
+    background: var(--sand); border-bottom: 1px solid rgba(0,0,0,0.06);
+    padding: 14px 20px; font-size: 13px; color: var(--muted); line-height: 1.5;
+  }
+  .info-bar strong { color: var(--ink); }
+  .sticky-badge {
+    display: none;
+    position: fixed; top: 10px; right: 10px; z-index: 1000;
+    background: var(--white); border-radius: 40px;
+    padding: 6px 14px 6px 6px;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.18);
+    align-items: center; gap: 8px; cursor: pointer;
+    transition: all 0.2s; border: 2px solid var(--main);
+  }
+  .sticky-badge.show { display: flex; }
+  .sticky-badge:active { transform: scale(0.95); }
+  .sticky-badge .badge-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: white; flex-shrink: 0;
+  }
+  .sticky-badge .badge-name { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .sticky-badge .badge-switch { font-size: 10px; color: var(--main); margin-left: 2px; }
+  .who-screen { padding: 30px 20px; text-align: center; }
+  .who-screen h2 {
+    font-family: 'Playfair Display', serif; font-size: 24px; margin-bottom: 6px;
+  }
+  .who-screen p { font-size: 14px; color: var(--muted); margin-bottom: 24px; line-height: 1.5; }
+  .who-grid {
+    display: flex; flex-direction: column; gap: 10px;
+    max-width: 340px; margin: 0 auto;
+  }
+  .who-btn {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--white); border: 2.5px solid transparent;
+    border-radius: 14px; padding: 16px 18px;
+    box-shadow: var(--shadow); cursor: pointer;
+    transition: all 0.2s ease; font-family: 'DM Sans', sans-serif;
+    font-size: 16px; font-weight: 600; color: var(--ink);
+    width: 100%; text-align: left;
+  }
+  .who-btn:active { transform: scale(0.97); }
+  .who-btn .avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 700; color: white; flex-shrink: 0;
+  }
+  .who-btn .who-right { flex: 1; }
+  .who-btn .who-fullname { font-size: 17px; font-weight: 700; }
+  .who-btn .who-note { font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+  .who-btn:hover, .who-btn:focus { border-color: var(--main-light); }
+  .confirm-overlay {
+    display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); z-index: 2000;
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  .confirm-overlay.show { display: flex; }
+  .confirm-box {
+    background: var(--white); border-radius: 20px;
+    padding: 28px 24px; text-align: center;
+    max-width: 300px; width: 100%;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.25);
+    animation: popIn 0.25s ease;
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .confirm-box .confirm-avatar {
+    width: 56px; height: 56px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 700; color: white; margin: 0 auto 14px;
+  }
+  .confirm-box h3 {
+    font-family: 'Playfair Display', serif; font-size: 20px; margin-bottom: 6px;
+  }
+  .confirm-box p { font-size: 13px; color: var(--muted); margin-bottom: 20px; line-height: 1.4; }
+  .confirm-btns { display: flex; gap: 10px; }
+  .confirm-btns button {
+    flex: 1; padding: 12px; border-radius: 10px; border: none;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .confirm-btns button:active { transform: scale(0.96); }
+  .btn-cancel { background: #f0f0f0; color: var(--ink); }
+  .btn-confirm { background: var(--main); color: white; }
+  .app { display: none; }
+  .app.show { display: block; }
+  .section { padding: 20px 16px; }
+  .section-title {
+    font-size: 13px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1.2px; color: var(--muted); margin-bottom: 14px;
+  }
+  .person-card {
+    background: var(--white); border-radius: 14px;
+    padding: 14px 16px; margin-bottom: 10px;
+    box-shadow: var(--shadow); display: flex;
+    align-items: center; gap: 12px;
+  }
+  .avatar-sm {
+    width: 40px; height: 40px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700; color: white; flex-shrink: 0;
+  }
+  .person-info { flex: 1; min-width: 0; }
+  .person-name { font-weight: 700; font-size: 15px; margin-bottom: 2px; }
+  .person-note { font-size: 12px; color: var(--muted); line-height: 1.4; }
+  .calendar-wrapper {
+    background: var(--white); border-radius: 16px;
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .cal-header {
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    background: var(--main); color: white;
+    font-size: 11px; font-weight: 700; text-align: center; letter-spacing: 0.5px;
+  }
+  .cal-header span { padding: 10px 0; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .cal-day {
+    min-height: 96px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 500;
+    border: 0.5px solid rgba(0,0,0,0.04);
+    position: relative; cursor: pointer;
+    transition: all 0.15s ease;
+    -webkit-user-select: none; user-select: none;
+  }
+  .cal-day.empty, .cal-day.past { cursor: default; }
+  .cal-day.past { color: #ccc; }
+  .cal-day:not(.empty):not(.past):active { transform: scale(0.88); }
+  .cal-day .day-num { font-size: 26px; font-weight: 700; line-height: 1.1; }
+  .cal-day .day-mon { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; opacity: 0.7; }
+  .cal-day .dots {
+    display: flex; gap: 3px; margin-top: 6px; min-height: 8px; flex-wrap: wrap;
+    justify-content: center; max-width: 60px;
+  }
+  .cal-day .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .cal-day.weekend { background: rgba(94,43,74,0.04); }
+  .cal-day.my-pick {
+    background: var(--main) !important; color: white;
+    border-radius: 8px; font-weight: 700;
+  }
+  .cal-day.my-pick .dot, .cal-day.all-picked .dot { box-shadow: 0 0 0 1px rgba(255,255,255,0.6); }
+  .cal-day.all-picked {
+    background: linear-gradient(135deg, #f9c74f, #f8961e) !important;
+    color: white; border-radius: 8px; font-weight: 700;
+    animation: glow 1.5s ease-in-out infinite alternate;
+  }
+  @keyframes glow {
+    from { box-shadow: 0 0 4px rgba(249,199,79,0.4); }
+    to { box-shadow: 0 0 12px rgba(249,199,79,0.8); }
+  }
+
+  /* Toast notification */
+  .toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: white; padding: 10px 20px;
+    border-radius: 30px; font-size: 13px; font-weight: 600;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.25); z-index: 999;
+    opacity: 0; transition: opacity 0.3s ease, transform 0.3s ease;
+    pointer-events: none; white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1; transform: translateX(-50%) translateY(0);
+  }
+
+  /* Detail panel (press and hold a date) */
+  .day-detail {
+    background: var(--white); border-radius: 16px;
+    box-shadow: var(--shadow); padding: 20px; margin-top: 16px;
+    display: none; animation: slideUp 0.25s ease;
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .day-detail.show { display: block; }
+  .day-detail h3 {
+    font-family: 'Playfair Display', serif; font-size: 20px; margin-bottom: 4px;
+  }
+  .day-detail .day-type { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+  .vote-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 0; border-bottom: 1px solid rgba(0,0,0,0.04);
+  }
+  .vote-row:last-of-type { border-bottom: none; }
+  .vote-icon {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; flex-shrink: 0;
+  }
+  .vote-yes { background: var(--main-pale); }
+  .vote-waiting { background: #f0f0f0; }
+  .vote-name { font-weight: 600; font-size: 14px; }
+  .vote-status { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .progress-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+  .progress-bar { height: 8px; background: #e9ecef; border-radius: 4px; overflow: hidden; }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--main), var(--main-light));
+    border-radius: 4px; transition: width 0.5s ease;
+  }
+  .progress-names { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .progress-chip { font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 600; }
+  .chip-voted { background: var(--main-pale); color: var(--main); }
+  .chip-waiting { background: #f0f0f0; color: #999; }
+  .detail-close {
+    float: right; background: #f0f0f0; border: none; border-radius: 50%;
+    width: 28px; height: 28px; font-size: 16px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-family: 'DM Sans', sans-serif;
+  }
+  .detail-close:active { transform: scale(0.9); }
+
+  .celebration {
+    display: none; text-align: center;
+    padding: 30px 20px; margin: 16px;
+    background: linear-gradient(135deg, var(--night) 0%, var(--main) 55%, var(--main-light) 100%);
+    border-radius: 20px; color: white;
+    box-shadow: 0 8px 32px rgba(94,43,74,0.3);
+    animation: celebIn 0.5s ease;
+  }
+  .celebration.show { display: block; }
+  @keyframes celebIn {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .celebration .trophy { font-size: 56px; margin-bottom: 12px; }
+  .celebration h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px; font-weight: 900; margin-bottom: 8px;
+  }
+  .celebration .chosen-date {
+    font-size: 20px; font-weight: 700;
+    background: rgba(255,255,255,0.2); border-radius: 12px;
+    padding: 12px 20px; margin: 12px auto; display: inline-block;
+  }
+  .celebration p { font-size: 14px; opacity: 0.85; margin-top: 10px; line-height: 1.5; }
+  .tip {
+    text-align: center; padding: 24px 20px;
+    font-size: 12px; color: var(--muted); line-height: 1.5;
+  }
+  .color-yev { background: #e76f51; }
+  .color-jeff { background: #7b2cbf; }
+  .color-kevin { background: #d4a72c; }
+  .color-yegor { background: #264653; }
+  .color-eli { background: #2a9d8f; }
+
+  /* Instruction hint */
+  .tap-hint {
+    text-align: center; padding: 10px 16px;
+    font-size: 12px; color: var(--main); font-weight: 600;
+    background: var(--main-pale); border-radius: 10px;
+    margin-bottom: 14px;
+  }
+</style>
+</head>
+<body>
+
+<div class="sticky-badge" id="stickyBadge">
+  <div class="badge-avatar" id="badgeAvatar"></div>
+  <div>
+    <div class="badge-name" id="badgeName"></div>
+    <div class="badge-switch">tap to switch</div>
+  </div>
+</div>
+
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <div class="confirm-avatar" id="confirmAvatar"></div>
+    <h3 id="confirmName">Continue?</h3>
+    <p>You'll be picking days as this person. You can switch later by tapping your name in the top-right corner.</p>
+    <div class="confirm-btns">
+      <button type="button" class="btn-cancel" id="confirmCancel">Go back</button>
+      <button type="button" class="btn-confirm" id="confirmYes">That's me!</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<div class="header">
+  <h1>🍽️ Dinner Planner</h1>
+  <p>Pick the evenings you're free &mdash; when all 5 agree, dinner's on!</p>
+</div>
+
+<div class="info-bar">
+  <strong>🌙 Dinner is in the evening</strong> &mdash; just pick the days you're free
+  (<span id="rangeText">Mon, Dec 14 &ndash; Wed, Dec 16</span>). No times needed.
+</div>
+
+<div class="who-screen" id="whoScreen">
+  <h2>Who are you?</h2>
+  <p>Tap your name to get started.<br>Your picks will be saved and shared with the group.</p>
+  <div class="who-grid" id="whoGrid"></div>
+</div>
+
+<div class="app" id="mainApp">
+  <div class="celebration" id="celebration">
+    <div class="trophy">🍽️</div>
+    <h2>Dinner is on!</h2>
+    <div class="chosen-date" id="chosenDate"></div>
+    <p>Everyone is free that evening.<br>See you at dinner! 🍷</p>
+  </div>
+
+  <div class="section">
+    <div class="section-title">👥 The Crew</div>
+    <div id="crewList"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">📅 Tap the evenings you're free</div>
+    <div class="tap-hint" id="tapHint">👆 Tap every evening you're free &mdash; tap again to remove</div>
+    <div class="calendar-wrapper">
+      <div class="cal-header" id="calHeader"></div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+    <div class="day-detail" id="dayDetail"></div>
+  </div>
+
+  <div class="tip">
+    Tap a date to pick it, tap again to remove it.<br>
+    Press and hold (or right-click) a date to see who's free.<br>
+    When all 5 of us pick the same evening, dinner is on!
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+(function() {
+  // Same Firebase project as the hike planner.
+  var firebaseConfig = {
+    apiKey: "AIzaSyAwRj4LvvfyxQJVGdeIvs7xt5WhnJltoxU",
+    authDomain: "april-hike-planner.firebaseapp.com",
+    databaseURL: "https://april-hike-planner-default-rtdb.firebaseio.com",
+    projectId: "april-hike-planner",
+    storageBucket: "april-hike-planner.firebasestorage.app",
+    messagingSenderId: "620356069115",
+    appId: "1:620356069115:web:d62d6b43cc574179cdf25e"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  var db = firebase.database();
+  // Dinner picks live under their own key, apart from the hike planner's 'votes'.
+  // Each pick is stored as dinner_votes/<YYYY-MM-DD>/<person key> = true.
+  var votesRef = db.ref('dinner_votes');
+
+  // Add a schedule note to anyone, e.g. note: 'Busy on Sundays'.
+  var PEOPLE = [
+    { name: 'Yev',   key: 'yev',   initial: 'Yv', colorClass: 'color-yev',   color: '#e76f51', note: '' },
+    { name: 'Jeff',  key: 'jeff',  initial: 'J',  colorClass: 'color-jeff',  color: '#7b2cbf', note: '' },
+    { name: 'Kevin', key: 'kevin', initial: 'K',  colorClass: 'color-kevin', color: '#d4a72c', note: '' },
+    { name: 'Yegor', key: 'yegor', initial: 'Yg', colorClass: 'color-yegor', color: '#264653', note: '' },
+    { name: 'Eli',   key: 'eli',   initial: 'E',  colorClass: 'color-eli',   color: '#2a9d8f', note: '' }
+  ];
+
+  // Only these days can be picked (first and last day included). Change them for the next dinner.
+  var FIRST_DAY = '2026-12-14';
+  var LAST_DAY = '2026-12-16';
+
+  var DAY_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var DAY_LONG = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var MONTH_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var MONTH_LONG = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+  var now = new Date();
+  var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  var currentUser = null;
+  var pendingUser = null;
+  var allVotes = {};
+  var listening = false;
+  var toastTimer = null;
+
+  function getPerson(key) {
+    for (var i = 0; i < PEOPLE.length; i++) {
+      if (PEOPLE[i].key === key) return PEOPLE[i];
+    }
+    return null;
+  }
+
+  // ===== DATES =====
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function dateKey(y, m, d) { return y + '-' + pad(m + 1) + '-' + pad(d); }
+  function parseKey(key) {
+    var p = key.split('-');
+    return new Date(+p[0], +p[1] - 1, +p[2]);
+  }
+  function formatShort(date) {
+    return DAY_SHORT[date.getDay()] + ', ' + MONTH_SHORT[date.getMonth()] + ' ' + date.getDate();
+  }
+  function formatLong(date) {
+    return DAY_LONG[date.getDay()] + ', ' + MONTH_LONG[date.getMonth()] + ' ' + date.getDate() + ', ' + date.getFullYear();
+  }
+  // A day that is in the picking window and hasn't passed yet.
+  function isUpcoming(key) {
+    return KEY_PATTERN.test(key) && key >= FIRST_DAY && key <= LAST_DAY && parseKey(key) >= today;
+  }
+  function rangeDates() {
+    var dates = [];
+    var end = parseKey(LAST_DAY);
+    for (var d = parseKey(FIRST_DAY); d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+      dates.push(d);
+    }
+    return dates;
+  }
+  function countVoters(voters) {
+    var count = 0;
+    for (var i = 0; i < PEOPLE.length; i++) {
+      if (voters && voters[PEOPLE[i].key]) count++;
+    }
+    return count;
+  }
+
+  // ===== TOAST =====
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { t.className = 'toast'; }, 1500);
+  }
+
+  // ===== WHO SCREEN =====
+  function buildWhoScreen() {
+    var grid = document.getElementById('whoGrid');
+    var html = '';
+    for (var i = 0; i < PEOPLE.length; i++) {
+      var p = PEOPLE[i];
+      html += '<button type="button" class="who-btn" data-key="' + p.key + '">' +
+        '<div class="avatar ' + p.colorClass + '">' + p.initial + '</div>' +
+        '<div class="who-right"><div class="who-fullname">' + p.name + '</div>' +
+        (p.note ? '<div class="who-note">' + p.note + '</div>' : '') + '</div></button>';
+    }
+    grid.innerHTML = html;
+    var btns = grid.querySelectorAll('.who-btn');
+    for (var b = 0; b < btns.length; b++) {
+      (function(btn) {
+        btn.addEventListener('click', function() {
+          showConfirm(btn.getAttribute('data-key'));
+        });
+      })(btns[b]);
+    }
+  }
+
+  function showConfirm(key) {
+    pendingUser = key;
+    var p = getPerson(key);
+    document.getElementById('confirmAvatar').className = 'confirm-avatar ' + p.colorClass;
+    document.getElementById('confirmAvatar').textContent = p.initial;
+    document.getElementById('confirmName').textContent = 'Continue as ' + p.name + '?';
+    document.getElementById('confirmOverlay').className = 'confirm-overlay show';
+  }
+
+  document.getElementById('confirmCancel').addEventListener('click', function() {
+    pendingUser = null;
+    document.getElementById('confirmOverlay').className = 'confirm-overlay';
+  });
+
+  document.getElementById('confirmYes').addEventListener('click', function() {
+    document.getElementById('confirmOverlay').className = 'confirm-overlay';
+    currentUser = pendingUser;
+    pendingUser = null;
+    localStorage.setItem('dinner_user', currentUser);
+    enterApp();
+  });
+
+  // ===== STICKY BADGE =====
+  function updateStickyBadge() {
+    var badge = document.getElementById('stickyBadge');
+    document.body.classList.toggle('signed-in', !!currentUser);
+    if (!currentUser) { badge.className = 'sticky-badge'; return; }
+    var p = getPerson(currentUser);
+    document.getElementById('badgeAvatar').className = 'badge-avatar ' + p.colorClass;
+    document.getElementById('badgeAvatar').textContent = p.initial;
+    document.getElementById('badgeName').textContent = p.name;
+    badge.className = 'sticky-badge show';
+  }
+
+  document.getElementById('stickyBadge').addEventListener('click', function() {
+    currentUser = null;
+    localStorage.removeItem('dinner_user');
+    updateStickyBadge();
+    document.getElementById('mainApp').className = 'app';
+    document.getElementById('whoScreen').style.display = '';
+    document.getElementById('dayDetail').className = 'day-detail';
+  });
+
+  // ===== ENTER APP =====
+  function enterApp() {
+    document.getElementById('whoScreen').style.display = 'none';
+    document.getElementById('mainApp').className = 'app show';
+    updateStickyBadge();
+    buildCrew();
+    buildCalendar();
+    listenForVotes();
+  }
+
+  // ===== CREW =====
+  function buildCrew() {
+    var html = '';
+    for (var i = 0; i < PEOPLE.length; i++) {
+      var p = PEOPLE[i];
+      html += '<div class="person-card"><div class="avatar-sm ' + p.colorClass + '">' + p.initial + '</div>' +
+        '<div class="person-info"><div class="person-name">' + p.name + (p.key === currentUser ? ' (you)' : '') + '</div>' +
+        (p.note ? '<div class="person-note">' + p.note + '</div>' : '') +
+        '<div class="person-note" id="crew-count-' + p.key + '"></div></div></div>';
+    }
+    document.getElementById('crewList').innerHTML = html;
+    updateCrew();
+  }
+
+  function updateCrew() {
+    for (var i = 0; i < PEOPLE.length; i++) {
+      var p = PEOPLE[i];
+      var count = 0;
+      for (var key in allVotes) {
+        if (isUpcoming(key) && allVotes[key] && allVotes[key][p.key]) count++;
+      }
+      var el = document.getElementById('crew-count-' + p.key);
+      if (!el) continue;
+      el.innerHTML = count === 0 ? 'Hasn’t picked any evenings yet'
+        : 'Free <strong>' + count + '</strong> evening' + (count === 1 ? '' : 's');
+    }
+  }
+
+  // ===== CALENDAR (only the days from FIRST_DAY to LAST_DAY) =====
+  function buildCalendar() {
+    var dates = rangeDates();
+    var columns = 'repeat(' + Math.min(dates.length, 7) + ', 1fr)';
+    var header = document.getElementById('calHeader');
+    var grid = document.getElementById('calGrid');
+    header.style.gridTemplateColumns = columns;
+    grid.style.gridTemplateColumns = columns;
+
+    var headerHtml = '';
+    var html = '';
+    for (var i = 0; i < dates.length; i++) {
+      var date = dates[i];
+      var dow = date.getDay();
+      var key = dateKey(date.getFullYear(), date.getMonth(), date.getDate());
+      var cls = 'cal-day';
+      if (date < today) cls += ' past';
+      if (dow === 0 || dow === 6) cls += ' weekend';
+      if (i < 7) headerHtml += '<span>' + DAY_SHORT[dow].toUpperCase() + '</span>';
+      html += '<div class="' + cls + '" data-date="' + key + '">' +
+        '<span class="day-num">' + date.getDate() + '</span>' +
+        '<span class="day-mon">' + MONTH_SHORT[date.getMonth()] + '</span>' +
+        '<div class="dots"></div></div>';
+    }
+    header.innerHTML = headerHtml;
+    grid.innerHTML = html;
+
+    var cells = grid.querySelectorAll('.cal-day:not(.empty):not(.past)');
+    for (var c = 0; c < cells.length; c++) {
+      (function(cell) {
+        var key = cell.getAttribute('data-date');
+        var pressTimer = null;
+        var didLongPress = false;
+
+        // Quick tap = toggle pick
+        cell.addEventListener('click', function() {
+          if (didLongPress) { didLongPress = false; return; }
+          toggleVote(key);
+        });
+
+        // Press and hold = show who's free
+        cell.addEventListener('touchstart', function() {
+          didLongPress = false;
+          pressTimer = setTimeout(function() {
+            didLongPress = true;
+            showDayDetail(key);
+          }, 500);
+        }, { passive: true });
+        cell.addEventListener('touchend', function() { clearTimeout(pressTimer); });
+        cell.addEventListener('touchmove', function() { clearTimeout(pressTimer); });
+
+        // Right-click on a computer = show who's free
+        cell.addEventListener('contextmenu', function(e) {
+          e.preventDefault();
+          showDayDetail(key);
+        });
+      })(cells[c]);
+    }
+    updateCalendarDots();
+  }
+
+  // ===== TOGGLE PICK (instant) =====
+  function toggleVote(key) {
+    var voters = allVotes[key] || {};
+    var ref = votesRef.child(key).child(currentUser);
+    var label = formatShort(parseKey(key));
+    var result;
+
+    if (voters[currentUser]) {
+      result = ref.remove();
+      showToast('❌ Removed ' + label);
+    } else {
+      result = ref.set(true);
+      showToast('✅ Picked ' + label);
+    }
+    if (result && result.catch) {
+      result.catch(function(err) {
+        console.error(err);
+        showToast('⚠️ Couldn’t save — please try again');
+      });
+    }
+
+    // Hide hint after first pick
+    var hint = document.getElementById('tapHint');
+    if (hint) hint.style.display = 'none';
+  }
+
+  // ===== REALTIME PICKS =====
+  function listenForVotes() {
+    if (listening) return;
+    listening = true;
+    votesRef.on('value', function(snapshot) {
+      allVotes = snapshot.val() || {};
+      updateCalendarDots();
+      updateCrew();
+      checkForWinner();
+      var detail = document.getElementById('dayDetail');
+      if (detail.classList.contains('show') && detail.getAttribute('data-date')) {
+        showDayDetail(detail.getAttribute('data-date'));
+      }
+    }, function(err) {
+      console.error(err);
+      showToast('⚠️ Can’t load picks right now');
+    });
+  }
+
+  function updateCalendarDots() {
+    var cells = document.querySelectorAll('#calGrid .cal-day[data-date]');
+    for (var c = 0; c < cells.length; c++) {
+      var cell = cells[c];
+      var voters = allVotes[cell.getAttribute('data-date')] || {};
+      var html = '';
+      var voterCount = 0;
+      var myPick = false;
+      for (var i = 0; i < PEOPLE.length; i++) {
+        if (voters[PEOPLE[i].key]) {
+          html += '<div class="dot" style="background:' + PEOPLE[i].color + '"></div>';
+          voterCount++;
+          if (PEOPLE[i].key === currentUser) myPick = true;
+        }
+      }
+      cell.querySelector('.dots').innerHTML = html;
+      cell.classList.remove('my-pick', 'all-picked');
+      if (cell.classList.contains('past')) continue;
+      if (voterCount === PEOPLE.length) cell.classList.add('all-picked');
+      else if (myPick) cell.classList.add('my-pick');
+    }
+  }
+
+  // Celebrate the earliest upcoming evening that everyone picked.
+  function checkForWinner() {
+    var celeb = document.getElementById('celebration');
+    var keys = Object.keys(allVotes).filter(isUpcoming).sort();
+    var found = null;
+    for (var i = 0; i < keys.length; i++) {
+      if (countVoters(allVotes[keys[i]]) === PEOPLE.length) { found = keys[i]; break; }
+    }
+    if (found) {
+      document.getElementById('chosenDate').textContent = formatLong(parseKey(found));
+      celeb.className = 'celebration show';
+    } else {
+      celeb.className = 'celebration';
+    }
+  }
+
+  // ===== DAY DETAIL (press and hold to see who's free) =====
+  function showDayDetail(key) {
+    var voters = allVotes[key] || {};
+    var date = parseKey(key);
+    var voterCount = countVoters(voters);
+
+    var rows = '';
+    for (var i = 0; i < PEOPLE.length; i++) {
+      var p = PEOPLE[i];
+      var voted = !!voters[p.key];
+      var isMe = p.key === currentUser;
+      rows += '<div class="vote-row"><div class="vote-icon ' + (voted ? 'vote-yes' : 'vote-waiting') + '">' +
+        (voted ? '✅' : '⏳') + '</div><div><div class="vote-name">' + p.name +
+        (isMe ? ' (you)' : '') + '</div><div class="vote-status">' +
+        (voted ? 'Free this evening!' : 'Hasn’t picked this day') + '</div></div></div>';
+    }
+
+    var progressHtml = '<div style="margin-top:14px"><div class="progress-label">' + voterCount + ' of ' + PEOPLE.length + ' free this evening</div>' +
+      '<div class="progress-bar"><div class="progress-fill" style="width:' + (voterCount * 100 / PEOPLE.length) + '%"></div></div>' +
+      '<div class="progress-names">';
+    for (var j = 0; j < PEOPLE.length; j++) {
+      var pj = PEOPLE[j];
+      progressHtml += '<span class="progress-chip ' + (voters[pj.key] ? 'chip-voted' : 'chip-waiting') + '">' + pj.name + '</span>';
+    }
+    progressHtml += '</div></div>';
+
+    var detail = document.getElementById('dayDetail');
+    detail.setAttribute('data-date', key);
+    detail.innerHTML = '<button type="button" class="detail-close" id="detailClose" aria-label="Close">✕</button>' +
+      '<h3>' + DAY_LONG[date.getDay()] + '</h3><div class="day-type">' + MONTH_LONG[date.getMonth()] + ' ' +
+      date.getDate() + ', ' + date.getFullYear() + ' · Dinner</div>' +
+      rows + progressHtml;
+    detail.className = 'day-detail show';
+
+    document.getElementById('detailClose').addEventListener('click', function() {
+      detail.className = 'day-detail';
+    });
+
+    setTimeout(function() { detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 50);
+  }
+
+  // ===== INIT =====
+  document.getElementById('rangeText').textContent =
+    formatShort(parseKey(FIRST_DAY)) + ' – ' + formatShort(parseKey(LAST_DAY));
+  buildWhoScreen();
+  var saved = localStorage.getItem('dinner_user');
+  if (saved && getPerson(saved)) {
+    currentUser = saved;
+    enterApp();
+  }
+})();
+</script>
+</body>
+</html>
